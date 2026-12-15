@@ -86,6 +86,19 @@ router.patch('/:id', async (req, res, next) => {
         { new: true }
       ).lean();
       
+      // Also sync to JSON file
+      try {
+        const raw = await readJsonStore(MESSAGES_FILE, [], Array.isArray);
+        const list = Array.isArray(raw) ? raw : [];
+        const index = list.findIndex((msg) => msg.id === req.params.id);
+        if (index !== -1) {
+          list[index] = { ...list[index], read: readValue };
+          await writeJsonStore(MESSAGES_FILE, list);
+        }
+      } catch (err) {
+        console.error('[db] JSON sync failed:', err.message);
+      }
+      
       return res.status(200).json({
         success: true,
         message: readValue ? 'Message marked as read.' : 'Message marked as unread.',
@@ -134,6 +147,16 @@ router.delete('/:id', async (req, res, next) => {
           success: false,
           message: 'Message not found.',
         });
+      }
+      
+      // Also sync to JSON file
+      try {
+        const raw = await readJsonStore(MESSAGES_FILE, [], Array.isArray);
+        const list = Array.isArray(raw) ? raw : [];
+        const nextList = list.filter((msg) => msg.id !== req.params.id);
+        await writeJsonStore(MESSAGES_FILE, nextList);
+      } catch (err) {
+        console.error('[db] JSON sync failed:', err.message);
       }
       
       return res.status(200).json({

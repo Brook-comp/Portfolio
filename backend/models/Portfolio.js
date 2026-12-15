@@ -5,7 +5,7 @@ const portfolioSchema = new mongoose.Schema(
     profile: { type: mongoose.Schema.Types.Mixed, required: true },
     skillGroups: { type: Array, default: [] },
   },
-  { timestamps: false }
+  { timestamps: false, _id: false }
 );
 
 portfolioSchema.statics.getSingle = async function () {

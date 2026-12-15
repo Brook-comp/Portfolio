@@ -234,10 +234,16 @@ router.put('/reorder', requireAdmin, async (req, res, next) => {
     // Also save to MongoDB if connected
     if (isDbConnected()) {
       try {
-        // Delete all and re-insert in new order
-        await Project.deleteMany({});
+        // Use bulkWrite for atomic update instead of deleteMany + insertMany
         if (reordered.length > 0) {
-          await Project.insertMany(reordered);
+          const bulkOps = reordered.map((project) => ({
+            updateOne: {
+              filter: { id: project.id },
+              update: { $set: project },
+              upsert: true,
+            },
+          }));
+          await Project.bulkWrite(bulkOps);
         }
         console.log('[db] Saved to MongoDB');
       } catch (err) {

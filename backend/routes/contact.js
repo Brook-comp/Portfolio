@@ -9,6 +9,8 @@
 import { Router } from 'express';
 import crypto from 'node:crypto';
 
+import { isDbConnected } from '../lib/db.js';
+import Message from '../models/Message.js';
 import { readJsonStore, writeJsonStore } from '../lib/jsonStore.js';
 import { validateContactPayload } from '../lib/validate.js';
 import { sendContactNotification } from '../lib/mailer.js';
@@ -47,6 +49,16 @@ router.post('/', async (req, res) => {
       success: false,
       message: 'Something went wrong while saving your message. Please try again later.',
     });
+  }
+
+  // 3b. Also save to MongoDB if connected
+  if (isDbConnected()) {
+    try {
+      await Message.create(record);
+      console.log('[db] Message saved to MongoDB');
+    } catch (err) {
+      console.error('[db] MongoDB save failed:', err.message);
+    }
   }
 
   // 4. Best-effort email notification (never blocks the response)

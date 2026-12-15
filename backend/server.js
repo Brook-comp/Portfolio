@@ -17,6 +17,7 @@ import dotenv from 'dotenv';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { connectDB } from './lib/db.js';
 import {
   createAdminSessionToken,
   requireAdmin,
@@ -29,6 +30,8 @@ import projectsRouter from './routes/projects.js';
 import uploadsRouter, { UPLOADS_DIR } from './routes/uploads.js';
 
 dotenv.config();
+
+connectDB();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

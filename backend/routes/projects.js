@@ -14,6 +14,8 @@
 import { Router } from 'express';
 import crypto from 'node:crypto';
 import { requireAdmin } from '../lib/adminAuth.js';
+import { isDbConnected } from '../lib/db.js';
+import Project from '../models/Project.js';
 import { readJsonStore, writeJsonStore } from '../lib/jsonStore.js';
 import { PROJECTS as DEFAULT_PROJECTS } from '../lib/projectsData.js';
 
@@ -123,7 +125,29 @@ function validateProjectPayload(body, existing = null) {
 
 router.get('/', async (_req, res, next) => {
   try {
-    const projects = await readJsonStore(PROJECTS_FILE, DEFAULT_PROJECTS, Array.isArray);
+    let projects = [];
+    
+    if (isDbConnected()) {
+      console.log('[db] Using MongoDB');
+      const dbProjects = await Project.find({}).lean();
+      projects = dbProjects.map((p) => ({
+        ...p,
+        id: p.id || p._id.toString(),
+      }));
+      
+      // If DB is empty, fall back to JSON
+      if (projects.length === 0) {
+        const jsonData = await readJsonStore(PROJECTS_FILE, DEFAULT_PROJECTS, Array.isArray);
+        if (Array.isArray(jsonData) && jsonData.length > 0) {
+          console.log('[db] MongoDB empty, using JSON fallback');
+          projects = jsonData;
+        }
+      }
+    } else {
+      console.log('[db] Using JSON fallback');
+      projects = await readJsonStore(PROJECTS_FILE, DEFAULT_PROJECTS, Array.isArray);
+    }
+    
     return res.status(200).json({
       success: true,
       count: projects.length,
@@ -153,7 +177,21 @@ router.post('/', requireAdmin, async (req, res, next) => {
 
     const newProject = { id, ...projectData };
     const updated = [...projects, newProject];
+    
+    // Always write to JSON file
     await writeJsonStore(PROJECTS_FILE, updated);
+    
+    // Also save to MongoDB if connected
+    if (isDbConnected()) {
+      try {
+        await Project.create(newProject);
+        console.log('[db] Saved to MongoDB');
+      } catch (err) {
+        console.error('[db] MongoDB save failed:', err.message);
+      }
+    } else {
+      console.log('[db] Using JSON fallback');
+    }
 
     return res.status(201).json({
       success: true,
@@ -190,7 +228,25 @@ router.put('/reorder', requireAdmin, async (req, res, next) => {
       reordered.push(leftover);
     }
 
+    // Always write to JSON file
     await writeJsonStore(PROJECTS_FILE, reordered);
+    
+    // Also save to MongoDB if connected
+    if (isDbConnected()) {
+      try {
+        // Delete all and re-insert in new order
+        await Project.deleteMany({});
+        if (reordered.length > 0) {
+          await Project.insertMany(reordered);
+        }
+        console.log('[db] Saved to MongoDB');
+      } catch (err) {
+        console.error('[db] MongoDB save failed:', err.message);
+      }
+    } else {
+      console.log('[db] Using JSON fallback');
+    }
+    
     return res.status(200).json({
       success: true,
       message: 'Project order updated.',
@@ -227,7 +283,21 @@ router.put('/:id', requireAdmin, async (req, res, next) => {
     const updatedProject = { ...existing, ...projectData, id: existing.id };
     const updatedList = [...projects];
     updatedList[index] = updatedProject;
+    
+    // Always write to JSON file
     await writeJsonStore(PROJECTS_FILE, updatedList);
+    
+    // Also save to MongoDB if connected
+    if (isDbConnected()) {
+      try {
+        await Project.findOneAndUpdate({ id: req.params.id }, updatedProject, { new: true });
+        console.log('[db] Saved to MongoDB');
+      } catch (err) {
+        console.error('[db] MongoDB save failed:', err.message);
+      }
+    } else {
+      console.log('[db] Using JSON fallback');
+    }
 
     return res.status(200).json({
       success: true,
@@ -253,7 +323,21 @@ router.delete('/:id', requireAdmin, async (req, res, next) => {
     }
 
     const updatedList = projects.filter((p) => p.id !== req.params.id);
+    
+    // Always write to JSON file
     await writeJsonStore(PROJECTS_FILE, updatedList);
+    
+    // Also delete from MongoDB if connected
+    if (isDbConnected()) {
+      try {
+        await Project.deleteOne({ id: req.params.id });
+        console.log('[db] Deleted from MongoDB');
+      } catch (err) {
+        console.error('[db] MongoDB delete failed:', err.message);
+      }
+    } else {
+      console.log('[db] Using JSON fallback');
+    }
 
     return res.status(200).json({
       success: true,

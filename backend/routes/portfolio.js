@@ -5,6 +5,8 @@
 
 import { Router } from 'express';
 import { requireAdmin } from '../lib/adminAuth.js';
+import { isDbConnected } from '../lib/db.js';
+import Portfolio from '../models/Portfolio.js';
 import { readJsonStore, writeJsonStore } from '../lib/jsonStore.js';
 import { DEFAULT_PORTFOLIO } from '../lib/portfolioDefaults.js';
 
@@ -131,7 +133,27 @@ function normalizePortfolio(raw) {
 
 router.get('/', async (_req, res, next) => {
   try {
-    const raw = await readJsonStore(PORTFOLIO_FILE, DEFAULT_PORTFOLIO, isPortfolioShape);
+    let raw;
+    
+    if (isDbConnected()) {
+      console.log('[db] Using MongoDB');
+      raw = await Portfolio.findOne({}).lean();
+      
+      // If DB returns null or empty, fall back to JSON
+      if (!raw || !isPortfolioShape(raw)) {
+        const jsonData = await readJsonStore(PORTFOLIO_FILE, DEFAULT_PORTFOLIO, isPortfolioShape);
+        if (isPortfolioShape(jsonData)) {
+          console.log('[db] MongoDB empty, using JSON fallback');
+          raw = jsonData;
+        } else {
+          raw = DEFAULT_PORTFOLIO;
+        }
+      }
+    } else {
+      console.log('[db] Using JSON fallback');
+      raw = await readJsonStore(PORTFOLIO_FILE, DEFAULT_PORTFOLIO, isPortfolioShape);
+    }
+    
     const portfolio = normalizePortfolio(raw);
     return res.status(200).json({
       success: true,
@@ -156,7 +178,21 @@ router.put('/', requireAdmin, async (req, res, next) => {
       });
     }
 
+    // Write to JSON file (always keep as backup)
     await writeJsonStore(PORTFOLIO_FILE, data);
+    
+    // Also save to MongoDB if connected
+    if (isDbConnected()) {
+      try {
+        await Portfolio.findOneAndUpdate({}, data, { upsert: true, new: true });
+        console.log('[db] Saved to MongoDB');
+      } catch (err) {
+        console.error('[db] MongoDB save failed:', err.message);
+      }
+    } else {
+      console.log('[db] Using JSON fallback');
+    }
+    
     return res.status(200).json({
       success: true,
       message: 'Portfolio profile and skills updated successfully.',

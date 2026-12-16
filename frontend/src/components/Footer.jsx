@@ -1,18 +1,24 @@
-import { Github, Linkedin, SendHorizontal, AtSign, Instagram, Shield, FileText, Download } from 'lucide-react';
-import { CV_DATA, PROFILE } from '../data/portfolioData';
+import { Github, Linkedin, SendHorizontal } from 'lucide-react';
+import { PROFILE } from '../data/portfolioData';
 
-export default function Footer({ profile = PROFILE, onOpenCv }) {
+export default function Footer({ profile = PROFILE }) {
   const year = new Date().getFullYear();
-  const cvUrl = profile?.cvUrl || PROFILE.cvUrl || CV_DATA.fileUrl;
 
   return (
-    <footer className="footer">
+    <footer
+      className="footer"
+      style={{
+        background: '#090d16',
+        borderTop: '1px solid #1e293b',
+        color: '#94a3b8',
+      }}
+    >
       <div className="container footer-inner">
         <div className="footer-brand-wrap">
           <a href="#home" className="footer-brand" aria-label="Back to home">
             <img src="/logo.png" alt="Brook logo" className="footer-logo" />
           </a>
-          <span>
+          <span style={{ color: '#94a3b8' }}>
             &copy; {year} {profile?.fullName || PROFILE.fullName}. Built with React (Vite) &amp; Node.js/Express.
           </span>
         </div>
@@ -23,6 +29,7 @@ export default function Footer({ profile = PROFILE, onOpenCv }) {
             rel="noopener noreferrer"
             className="nav-link footer-icon-link"
             aria-label="GitHub"
+            style={{ color: '#94a3b8' }}
           >
             <Github size={16} />
             <span>GitHub</span>
@@ -33,6 +40,7 @@ export default function Footer({ profile = PROFILE, onOpenCv }) {
             rel="noopener noreferrer"
             className="nav-link footer-icon-link"
             aria-label="LinkedIn"
+            style={{ color: '#94a3b8' }}
           >
             <Linkedin size={16} />
             <span>LinkedIn</span>
@@ -43,67 +51,10 @@ export default function Footer({ profile = PROFILE, onOpenCv }) {
             rel="noopener noreferrer"
             className="nav-link footer-icon-link"
             aria-label="Telegram"
+            style={{ color: '#94a3b8' }}
           >
             <SendHorizontal size={16} />
             <span>Telegram</span>
-          </a>
-          <a
-            href={profile?.threads || PROFILE.threads}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="nav-link footer-icon-link"
-            aria-label="Threads"
-          >
-            <AtSign size={16} />
-            <span>Threads</span>
-          </a>
-          <a
-            href={profile?.instagram || PROFILE.instagram}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="nav-link footer-icon-link"
-            aria-label="Instagram"
-          >
-            <Instagram size={16} />
-            <span>Instagram</span>
-          </a>
-          {onOpenCv ? (
-            <button
-              type="button"
-              onClick={onOpenCv}
-              className="nav-link footer-icon-link footer-action-btn"
-              aria-label="View CV"
-            >
-              <FileText size={15} />
-              <span>View CV</span>
-            </button>
-          ) : (
-            <a
-              href={cvUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="nav-link footer-icon-link"
-              aria-label="View CV"
-            >
-              <FileText size={15} />
-              <span>View CV</span>
-            </a>
-          )}
-          <a
-            href={cvUrl}
-            download={CV_DATA.downloadName}
-            className="nav-link footer-icon-link"
-            aria-label="Download CV"
-          >
-            <Download size={15} />
-            <span>Download CV</span>
-          </a>
-          <a href="#admin" className="nav-link footer-icon-link" aria-label="Admin Portal">
-            <Shield size={15} />
-            <span>Admin</span>
-          </a>
-          <a href="#home" className="nav-link">
-            Back to top
           </a>
         </div>
       </div>

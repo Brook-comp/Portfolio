@@ -1,0 +1,9 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    "Messages route doesn't sync MongoDB updates back to JSON — PATCH and DELETE operations write to MongoDB when connected but skip the JSON file, breaking the dual-write pattern. Add writeJsonStore calls to both endpoints when isDbConnected() is true, mirroring the projects route pattern. (confirmed)",
+    "Projects reorder uses non-atomic deleteMany + insertMany — If the process crashes between deleteMany({}) and insertMany(reordered), MongoDB empties while JSON retains data. Use bulkWrite with updateOne operations to set a position field, or wrap in a transaction. If neither is feasible, document the gap. (confirmed)",
+    "Portfolio model doesn't suppress MongoDB's auto _id — The schema uses a custom String id field but doesn't set { _id: false }, so MongoDB adds its own ObjectId _id to every document. While harmless (queries use the custom id), it's redundant. Add _id: false to the schema options if you want one field, or document that both coexist. (likely)"
+  ],
+  "reviewDoc": "c:\\Users\\biruk\\Downloads\\Documents\\Portfolio\\.agents\\tasks\\2026-12-15-131336-review.md"
+}

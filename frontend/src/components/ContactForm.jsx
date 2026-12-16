@@ -10,8 +10,6 @@ import {
   Github,
   Linkedin,
   SendHorizontal,
-  AtSign,
-  Instagram,
 } from 'lucide-react';
 import { PROFILE } from '../data/portfolioData';
 
@@ -221,24 +219,6 @@ export default function ContactForm({ profile = PROFILE }) {
                 >
                   <SendHorizontal size={15} />
                   <span>Telegram</span>
-                </a>
-                <a
-                  href={profile.threads}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="icon-link"
-                >
-                  <AtSign size={15} />
-                  <span>Threads</span>
-                </a>
-                <a
-                  href={profile.instagram}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="icon-link"
-                >
-                  <Instagram size={15} />
-                  <span>Instagram</span>
                 </a>
               </div>
             </div>
